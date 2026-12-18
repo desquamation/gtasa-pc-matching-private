@@ -34,7 +34,7 @@
 #endif
 
 /* The folder the player copies the PC game into (GateActivity checks it too). */
-#define GAME_DIR "/storage/emulated/0/GTA-SA"
+#define GAME_DIR "/storage/emulated/0/sexc++re"
 
 extern int gtasa_main(int argc, char **argv);
 
@@ -54,23 +54,6 @@ extern int PortFrameRate(void);
 /* A tap on the minimap, 0 to 1 across the screen (platform/osw_linux.cpp). */
 extern void PortRadarTap(float x, float y);
 
-/* Mission retry/skip (platform/mission_tools.cpp). The failure dialog calls these. */
-extern void PortMissionRetry(void);
-extern void PortMissionSkip(void);
-extern void PortMissionDismissPrompt(void);
-
-/* The cheat panel (src/Game/Control/cheat.cpp): a PC cheat code the game types for you. */
-extern void PortCheatRequest(const char *code);
-
-/* The private LAN co-op (platform/coop.cpp): the overlay's status/chat text and
- * a chat line typed in the UI. */
-extern void PortCoopChat(const char *text);
-extern void PortCoopHud(char *out, int size);
-
-/* The co-op chat dialog has the window focus while the player types; the game
- * keeps running (platform/osw_linux.cpp's focus handler). */
-extern void PortWindowLockFocus(int locked);
-
 JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeSetPaused(JNIEnv *env, jclass clazz, jboolean paused)
 {
     (void)env;
@@ -83,27 +66,6 @@ JNIEXPORT jint JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeFrameRate(JNIE
     (void)env;
     (void)clazz;
     return PortFrameRate();
-}
-
-JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeMissionRetry(JNIEnv *env, jclass clazz)
-{
-    (void)env;
-    (void)clazz;
-    PortMissionRetry();
-}
-
-JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeMissionSkip(JNIEnv *env, jclass clazz)
-{
-    (void)env;
-    (void)clazz;
-    PortMissionSkip();
-}
-
-JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeMissionDismiss(JNIEnv *env, jclass clazz)
-{
-    (void)env;
-    (void)clazz;
-    PortMissionDismissPrompt();
 }
 
 JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_TouchControlsView_nativeRadarTap(JNIEnv *env, jclass clazz, jfloat x,
@@ -128,51 +90,6 @@ JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_TouchControlsView_nativePadButton
     (void)env;
     (void)clazz;
     PortVirtualPadButton((int)button, down ? 1 : 0);
-}
-
-JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_TouchControlsView_nativeCheat(JNIEnv *env, jclass clazz, jstring code)
-{
-    const char *text;
-
-    (void)clazz;
-    if (!code)
-        return;
-    text = (*env)->GetStringUTFChars(env, code, NULL);
-    if (text) {
-        PortCheatRequest(text);
-        (*env)->ReleaseStringUTFChars(env, code, text);
-    }
-}
-
-JNIEXPORT jstring JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeCoopHud(JNIEnv *env, jclass clazz)
-{
-    char text[1400];
-
-    (void)clazz;
-    PortCoopHud(text, sizeof(text));
-    return (*env)->NewStringUTF(env, text);
-}
-
-JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeCoopChat(JNIEnv *env, jclass clazz, jstring text)
-{
-    const char *chars;
-
-    (void)clazz;
-    if (!text)
-        return;
-    chars = (*env)->GetStringUTFChars(env, text, NULL);
-    if (chars) {
-        PortCoopChat(chars);
-        (*env)->ReleaseStringUTFChars(env, text, chars);
-    }
-}
-
-JNIEXPORT void JNICALL Java_mu_alma_gtasa_port_GameActivity_nativeCoopTyping(JNIEnv *env, jclass clazz,
-                                                                             jboolean typing)
-{
-    (void)env;
-    (void)clazz;
-    PortWindowLockFocus(typing ? 1 : 0);
 }
 
 /* ---- the game's stdout/stderr into logcat and a file --------------------- */
@@ -355,12 +272,6 @@ static void read_launcher_conf(const char *internal, char *game_dir, size_t game
     unsetenv("GTASA_RENDERER");
     unsetenv("GTASA_PORT_AUDIO");
     unsetenv("GTASA_PORT_SHADOWS");
-    unsetenv("GTASA_PORT_COOP");
-    unsetenv("GTASA_PORT_COOP_NAME");
-    unsetenv("GTASA_PORT_COOP_ADDR");
-    unsetenv("GTASA_PORT_COOP_PORT");
-    unsetenv("GTASA_PORT_COOP_ONLINE");
-    unsetenv("GTASA_PORT_COOP_ROOM");
 
     snprintf(path, sizeof(path), "%s/launcher.conf", internal);
     file = fopen(path, "r");
@@ -397,18 +308,6 @@ static void read_launcher_conf(const char *internal, char *game_dir, size_t game
             setenv("GTASA_PORT_AUDIO", "off", 1);
         else if (!strcmp(key, "shadows") && *value)
             setenv("GTASA_PORT_SHADOWS", value, 1);
-        else if (!strcmp(key, "coop"))
-            setenv("GTASA_PORT_COOP", value, 1);
-        else if (!strcmp(key, "coop_name"))
-            setenv("GTASA_PORT_COOP_NAME", value, 1);
-        else if (!strcmp(key, "coop_addr"))
-            setenv("GTASA_PORT_COOP_ADDR", value, 1);
-        else if (!strcmp(key, "coop_port") && *value)
-            setenv("GTASA_PORT_COOP_PORT", value, 1);
-        else if (!strcmp(key, "coop_online") && *value)
-            setenv("GTASA_PORT_COOP_ONLINE", value, 1);
-        else if (!strcmp(key, "coop_room") && *value)
-            setenv("GTASA_PORT_COOP_ROOM", value, 1);
     }
     fclose(file);
 }

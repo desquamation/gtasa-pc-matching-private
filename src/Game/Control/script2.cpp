@@ -36,7 +36,6 @@
 #include <string.h>
 
 #if defined(GTA_PORT)
-extern "C" void PortMissionNoteMarker(void);  // port/linux/platform/mission_tools.cpp
 #endif
 
 // the heading commands go through Maths.h's DEGTORAD and RADTODEG: libGTASA's rows 1975:31, 2036:25 and 2096:21 put
@@ -599,10 +598,6 @@ Int8 CRunningScript::ProcessCommands400To499(Int32 CurrCommand)
             pPlayer->MakePlayerSafe(false, 10.0f);
         else
         {
-            // the mission intro turns the controls off while the player is still
-            // on the marker: keep that spot for the port's mission retry
-            if (ScriptParams[0] == CWorld::PlayerInFocus)
-                PortMissionNoteMarker();
             pPlayer->MakePlayerSafe(true, 10.0f);
         }
         return 0;

@@ -2,12 +2,6 @@
 #include "../Core/Camera.h"
 #include "script.h"
 #include "commands.h"
-#if defined(GTA_PORT)
-// port/linux/platform/cleo.cpp: the experimental CLEO .cs scripts, which own
-// commands from 0x0A8C up. Normal scripts stop below that word.
-extern "C" signed char PortCleoProcessOpcode(CRunningScript *script, int command);
-extern "C" int PortCleoIsScript(CRunningScript *script);
-#endif
 #include "../Animation/CutsceneMgr.h"
 #include "../Audio/AudioEngine.h"
 #include "carctrl.h"
@@ -3922,25 +3916,6 @@ Int8 CRunningScript::ProcessOneCommand()
     CurrentCommand = CTheScripts::ReadInt16FromScript(PCPointer);
     NotForLatestExpression = (CurrentCommand & COMMAND_NOT_FLAG) ? TRUE : FALSE;
     CurrentCommand &= COMMAND_ID_MASK;
-
-#if defined(GTA_PORT)
-    // CLEO's commands start at 0x0A8C. The game's dispatch table has no entry
-    // for them, so they must be taken before it is indexed.
-    if (CurrentCommand >= 0x0A8C)
-        return (Int8)PortCleoProcessOpcode(this, CurrentCommand);
-
-    // A custom script's jump offsets are from its own bytes. The game's GOTO
-    // family would put a positive offset into main.scm's ScriptSpace, and the
-    // terminate commands would remove the thread from lists it is not in.
-    if (PortCleoIsScript(this) &&
-        (CurrentCommand == COMMAND_GOTO || CurrentCommand == COMMAND_GOSUB ||
-         CurrentCommand == COMMAND_RETURN || CurrentCommand == COMMAND_GOTO_IF_FALSE ||
-         CurrentCommand == COMMAND_GOTO_IF_TRUE || CurrentCommand == COMMAND_TERMINATE_THIS_SCRIPT ||
-         CurrentCommand == COMMAND_START_NEW_SCRIPT || CurrentCommand == COMMAND_LAUNCH_MISSION ||
-         CurrentCommand == COMMAND_TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME ||
-         CurrentCommand == COMMAND_SWITCH_START || CurrentCommand == COMMAND_SWITCH_CONTINUED))
-        return (Int8)PortCleoProcessOpcode(this, CurrentCommand);
-#endif
 
     fn = processCommandFuncs[CurrentCommand / NUM_COMMANDS_PER_PROCESS_FUNCTION];
     return (this->*fn)(CurrentCommand);

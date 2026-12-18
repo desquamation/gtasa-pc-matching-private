@@ -79,8 +79,6 @@ public class GateActivity extends Activity {
     private Switch soundSwitch;
     private Switch invertXSwitch, invertYSwitch;
     private SliderRow scaleRow, opacityRow, lookRow;
-    private Spinner coopModeSpinner;
-    private EditText coopNameField, coopAddrField, coopPortField, coopRoomField;
 
     private final List<int[]> resolutions = new ArrayList<int[]>();
     private final List<String> resolutionLabels = new ArrayList<String>();
@@ -396,71 +394,6 @@ public class GateActivity extends Activity {
         invertYSwitch.setChecked(prefs.getBoolean(LauncherSettings.KEY_LOOK_INVERT_Y, false));
         addRow(root, "Invert camera up/down", invertYSwitch, false);
 
-        // private LAN co-op: experimental, two players, freeroam. The game itself
-        // keeps running single-player and the other phone is shown as a second
-        // pedestrian; nothing of the story is shared.
-        addSection(root, "CO-OP (EXPERIMENTAL, PRIVATE)");
-        coopModeSpinner = new Spinner(this);
-        ArrayAdapter<String> coopAdapter = new ArrayAdapter<String>(this,
-                android.R.layout.simple_spinner_item,
-                new String[]{"Off", "Host (same Wi-Fi)", "Join (same Wi-Fi)", "Host (online room)",
-                        "Join (online room)"});
-        coopAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        coopModeSpinner.setAdapter(coopAdapter);
-        coopModeSpinner.setSelection(coopModeIndex(prefs.getString(LauncherSettings.KEY_COOP_MODE,
-                LauncherSettings.DEFAULT_COOP_MODE)));
-        addRow(root, "Mode", coopModeSpinner, true);
-
-        coopNameField = new EditText(this);
-        coopNameField.setSingleLine(true);
-        coopNameField.setInputType(InputType.TYPE_CLASS_TEXT);
-        coopNameField.setText(prefs.getString(LauncherSettings.KEY_COOP_NAME,
-                LauncherSettings.DEFAULT_COOP_NAME));
-        coopNameField.setTextColor(0xFFE8ECEE);
-        coopNameField.setHintTextColor(0xFF6B747A);
-        coopNameField.setHint("Your name in chat");
-        addRow(root, "Name", coopNameField, true);
-
-        coopAddrField = new EditText(this);
-        coopAddrField.setSingleLine(true);
-        coopAddrField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        coopAddrField.setText(prefs.getString(LauncherSettings.KEY_COOP_ADDR, ""));
-        coopAddrField.setTextColor(0xFFE8ECEE);
-        coopAddrField.setHintTextColor(0xFF6B747A);
-        coopAddrField.setHint("Host IP or name, e.g. 192.168.1.5");
-        addRow(root, "Host address", coopAddrField, true);
-
-        coopPortField = new EditText(this);
-        coopPortField.setSingleLine(true);
-        coopPortField.setInputType(InputType.TYPE_CLASS_NUMBER);
-        coopPortField.setText(String.valueOf(prefs.getInt(LauncherSettings.KEY_COOP_PORT,
-                LauncherSettings.DEFAULT_COOP_PORT)));
-        coopPortField.setTextColor(0xFFE8ECEE);
-        coopPortField.setHintTextColor(0xFF6B747A);
-        coopPortField.setHint("7777");
-        addRow(root, "Port", coopPortField, true);
-
-        coopRoomField = new EditText(this);
-        coopRoomField.setSingleLine(true);
-        coopRoomField.setInputType(InputType.TYPE_CLASS_TEXT);
-        coopRoomField.setText(prefs.getString(LauncherSettings.KEY_COOP_ROOM, ""));
-        coopRoomField.setTextColor(0xFFE8ECEE);
-        coopRoomField.setHintTextColor(0xFF6B747A);
-        coopRoomField.setHint("Room code for online play (both phones)");
-        addRow(root, "Room", coopRoomField, true);
-
-        TextView coopNote = text(
-                "Two players, freeroam. Same Wi-Fi or the host's hotspot: one phone hosts and the other joins the "
-                        + "address shown in the host's overlay. Across the internet: pick an online mode on both "
-                        + "phones and enter the same room code (the host may leave it empty to get one). Online mode "
-                        + "meets on a free public relay, so it needs no router setup or account, works on mobile "
-                        + "data, and is slower than same-Wi-Fi play. A Tailscale address or a forwarded port also "
-                        + "works for the direct modes. Both phones need this same build and their own game files; "
-                        + "traffic, missions, damage and the story stay local to each phone.",
-                12, 0xFF7D878D, false);
-        coopNote.setPadding(0, dp(2), 0, dp(4));
-        root.addView(coopNote);
-
         // community
         addSection(root, "COMMUNITY");
         Button discord = new Button(this);
@@ -729,7 +662,6 @@ public class GateActivity extends Activity {
         out.append(files ? "Game files found \u2713" : "Game files not found");
         out.append('\n').append(dir.getAbsolutePath());
         out.append('\n').append(access ? "Storage access: granted" : "Storage access: needed");
-        out.append('\n').append("Unmodded build \u00b7 modloader removed");
         status.setText(out.toString());
         status.setTextColor(files && access ? 0xFF9BE59B : 0xFFFFC777);
     }
@@ -768,48 +700,7 @@ public class GateActivity extends Activity {
                 .putBoolean(LauncherSettings.KEY_LOOK_INVERT_X, invertXSwitch.isChecked())
                 .putBoolean(LauncherSettings.KEY_LOOK_INVERT_Y, invertYSwitch.isChecked())
                 .putString(LauncherSettings.KEY_SHADOWS, selectedShadows())
-                .putString(LauncherSettings.KEY_COOP_MODE, selectedCoopMode())
-                .putString(LauncherSettings.KEY_COOP_NAME, coopNameField.getText().toString().trim())
-                .putString(LauncherSettings.KEY_COOP_ADDR, coopAddrField.getText().toString().trim())
-                .putInt(LauncherSettings.KEY_COOP_PORT, coopPort())
-                .putString(LauncherSettings.KEY_COOP_ROOM, coopRoomField.getText().toString().trim())
                 .apply();
-    }
-
-    private static int coopModeIndex(String value) {
-        if ("host".equals(value))
-            return 1;
-        if ("join".equals(value))
-            return 2;
-        if ("host_online".equals(value))
-            return 3;
-        if ("join_online".equals(value))
-            return 4;
-        return 0;
-    }
-
-    private String selectedCoopMode() {
-        int index = coopModeSpinner != null ? coopModeSpinner.getSelectedItemPosition() : 0;
-        if (index == 1)
-            return "host";
-        if (index == 2)
-            return "join";
-        if (index == 3)
-            return "host_online";
-        if (index == 4)
-            return "join_online";
-        return "off";
-    }
-
-    private int coopPort() {
-        try {
-            int port = Integer.parseInt(coopPortField.getText().toString().trim());
-            if (port > 0 && port < 65536)
-                return port;
-        } catch (NumberFormatException ignored) {
-            // fall through to the default
-        }
-        return LauncherSettings.DEFAULT_COOP_PORT;
     }
 
     /** launcher.conf is line based: a break in a name or address would add a key. */

@@ -9,11 +9,7 @@
 // states, their pause on focus) on movie/dshow_ffmpeg.cpp's DirectShow (FFmpeg). DirectInput's mouse and pads are
 // osw.cpp's own code, on platform/dinput_port.cpp's DirectInput (the window layer's mouse and pads).
 #include "platform.h"
-#include "asi_loader.h"
-#include "cleo.h"
-#include "coop.h"
 #include "limits.h"
-#include "modloader.h"
 
 #include <windows.h>
 #include <d3d9.h>
@@ -97,10 +93,6 @@ RwBool bWindowActive;
 // it when the dialog closes (there was no loss to recover from).
 static RwBool windowFocusLocked;
 static RwBool windowFocusIgnored;
-extern "C" void PortWindowLockFocus(int locked)
-{
-    windowFocusLocked = locked ? TRUE : FALSE;
-}
 RwBool bRWInitialised;
 RwBool videoModeNotSelected = TRUE;
 RwBool ForegroundApp = TRUE;
@@ -1721,7 +1713,7 @@ extern "C" void PortRadarTap(float x, float y)
 }
 
 // The game calls this once a frame, after the scripts and the game logic
-// (Core/Game.cpp, next to PortMissionTick).
+// (Core/Game.cpp).
 extern "C" void PortRadarTick(void)
 {
     if (!__atomic_exchange_n(&s_radarTapPending, 0, __ATOMIC_SEQ_CST))
@@ -2047,21 +2039,6 @@ int main(int argc, char **argv)
     // The experimental limit adjuster (platform/limits.cpp): its pool sizes are
     // read before CPools::Initialise and its streaming memory before CStreaming's.
     PortLimitsInitialise();
-
-    // The modloader is part of every build now: with an empty GTA-SA/modloader/
-    // it changes nothing, and with files in it, it replaces game files and
-    // installs IMG archives. The experimental CLEO layer scans the same folder
-    // (and CLEO/) for .cs scripts.
-    PortModLoaderInitialise();
-    PortCleoInitialise();
-    // the player's arm64 plugins, from the folders and global.ini rules of
-    // Ultimate ASI Loader (platform/asi_loader.cpp): after the modloader, before
-    // the game opens anything
-    PortAsiLoaderInitialise();
-
-    // The private LAN co-op (platform/coop.cpp): reads the launcher's coop
-    // settings and opens its socket. Off unless the launcher asked for it.
-    PortCoopInitialise();
 
     {
         // on a stack of its own, as a crash may be the stack's

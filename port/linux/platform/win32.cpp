@@ -5,7 +5,6 @@
 #include <windows.h>
 
 #include "platform.h"
-#include "modloader.h"
 #include "port_semaphore.h"
 
 #include <dirent.h>
@@ -293,12 +292,6 @@ HANDLE WINAPI CreateFileA(LPCSTR name, DWORD access, DWORD, LPSECURITY_ATTRIBUTE
     if (disposition == CREATE_ALWAYS)
         flags |= O_CREAT | O_TRUNC;
     std::string path = ResolvePath(name);
-    // a read of a file the player's modloader replaces (modloader.h): a save or a
-    // setting opened for writing is never diverted
-    if ((access & GENERIC_WRITE) == 0 && disposition == OPEN_EXISTING) {
-        if (const char *mod = PortModLoaderFile(name))
-            path = mod;
-    }
     int fd = open(path.c_str(), flags, 0644);
     if (fd < 0) {
         int error = errno;
@@ -391,10 +384,6 @@ DWORD WINAPI GetFileAttributesA(LPCSTR name)
 {
     std::string path = ResolvePath(name);
     DWORD attributes = AttributesOf(path);
-    if (attributes == INVALID_FILE_ATTRIBUTES) {
-        if (const char *mod = PortModLoaderFile(name))
-            attributes = AttributesOf(mod);
-    }
     if (attributes == INVALID_FILE_ATTRIBUTES)
         lastError = FromErrno(errno);
     return attributes;
@@ -720,11 +709,6 @@ static int TextClose(void *cookie)
 FILE *gtasa_fopen(const char *name, const char *mode)
 {
     std::string path = ResolvePath(name);
-    // a read of a file the player's modloader replaces (modloader.h)
-    if (mode && mode[0] == 'r' && !strchr(mode, '+')) {
-        if (const char *mod = PortModLoaderFile(name))
-            path = mod;
-    }
     FILE *file = fopen(path.c_str(), mode);
     if (!file && getenv("GTASA_PORT_TRACE"))
         fprintf(stderr, "fopen: no %s (%s)\n", name, path.c_str());
