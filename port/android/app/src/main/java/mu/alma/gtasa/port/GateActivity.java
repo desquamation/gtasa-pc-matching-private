@@ -703,11 +703,6 @@ public class GateActivity extends Activity {
                 .apply();
     }
 
-    /** launcher.conf is line based: a break in a name or address would add a key. */
-    private static String oneLine(String value) {
-        return value.replace('\n', ' ').replace('\r', ' ');
-    }
-
     private int[] selectedResolution() {
         int index = resolutionSpinner.getSelectedItemPosition();
         if (resolutions.isEmpty() || index < 0)
@@ -743,15 +738,6 @@ public class GateActivity extends Activity {
         out.append("renderer=").append(LauncherSettings.RENDERER).append('\n');
         out.append("audio=").append(soundSwitch.isChecked() ? "on" : "off").append('\n');
         out.append("shadows=").append(selectedShadows()).append('\n');
-        String coopMode = selectedCoopMode();
-        boolean coopOnline = coopMode.endsWith("_online");
-        String coopRole = coopOnline ? coopMode.substring(0, coopMode.length() - "_online".length()) : coopMode;
-        out.append("coop=").append(coopRole).append('\n');
-        out.append("coop_online=").append(coopOnline ? 1 : 0).append('\n');
-        out.append("coop_name=").append(oneLine(coopNameField.getText().toString().trim())).append('\n');
-        out.append("coop_addr=").append(oneLine(coopAddrField.getText().toString().trim())).append('\n');
-        out.append("coop_room=").append(oneLine(coopRoomField.getText().toString().trim())).append('\n');
-        out.append("coop_port=").append(coopPort()).append('\n');
         try {
             FileWriter writer = new FileWriter(new File(getFilesDir(), "launcher.conf"));
             writer.write(out.toString());
